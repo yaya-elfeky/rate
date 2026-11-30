@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>رأيك يهمنا</title>
+<style>
+:root{--pri:#0f766e;--ink:#12343b;--mut:#64748b;--line:#e3e8ee;--bg:#f4f7fa}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center;padding:20px}
+.card{width:100%;max-width:440px;background:#fff;border-radius:22px;padding:24px 20px;box-shadow:0 10px 40px rgba(15,50,60,.08);align-self:flex-start;animation:up .5s both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{font-size:22px;margin:0 0 4px}p.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
+.q{margin:18px 0}.q b{display:block;margin-bottom:8px;font-size:15px}
+.st{display:flex;gap:6px;direction:ltr;justify-content:flex-end}
+.st button{flex:1;font-size:26px;line-height:1;padding:10px 0;border:1.5px solid var(--line);background:#fff;border-radius:14px;color:#cbd5e1;cursor:pointer;transition:all .18s}
+.st button.on{color:#f59e0b;border-color:#fcd34d;background:#fffbeb;transform:translateY(-1px)}
+textarea{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius:14px;padding:12px;font:inherit;background:var(--bg);resize:vertical}
+textarea:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 4px rgba(15,118,110,.15)}
+#go{width:100%;margin-top:6px;padding:15px;border:0;border-radius:14px;background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+#go:disabled{opacity:.5}#m{margin:12px 0 0;text-align:center;font-size:14px;color:#b91c1c;min-height:20px}
+.done{text-align:center;padding:30px 0}.done .ok{font-size:54px}
+</style></head><body><div class="card" id="c"><h1 id="t">رأيك يهمنا</h1><p class="sub">التقييم بياخد دقيقة واحدة بس.</p><div id="f"></div></div>
+<script>
+// Public values only. The anon key is public by design; the database only allows the two rating functions for it.
+const SUPABASE_URL='https://ydsxwktbgasxjjqhcrto.supabase.co', ANON_KEY='sb_publishable_hn7n_kob1OG20ShX5Z-Dzg_pf9JDyNW';
+const token=new URLSearchParams(location.search).get('t')||'';
+const Q=[['overall','تقييمك العام للتجربة'],['team','أسلوب الفريق وتعامله معاك'],['decor','شكل الديكور، عجبك؟']];
+const v={}, f=document.getElementById('f'), c=document.getElementById('c');
+const rpc=(fn,body)=>fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:ANON_KEY,Authorization:'Bearer '+ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
+function msg(h){ c.innerHTML='<div class="done">'+h+'</div>'; }
+function form(){ Q.forEach(([k,l])=>{ const d=document.createElement('div'); d.className='q'; d.innerHTML='<b>'+l+'</b><div class="st"></div>'; const s=d.querySelector('.st');
+  for(let i=1;i<=5;i++){ const b=document.createElement('button'); b.type='button'; b.textContent='★'; b.setAttribute('aria-label',i+' من 5'); b.onclick=()=>{ v[k]=i; [...s.children].forEach((x,j)=>x.classList.toggle('on',j<i)); }; s.appendChild(b); } f.appendChild(d); });
+  f.insertAdjacentHTML('beforeend','<div class="q"><b>ملاحظة (اختياري)</b><textarea id="n" maxlength="300" placeholder="اكتب رأيك بكلمتين"></textarea></div><button id="go">ابعت التقييم</button><p id="m"></p>');
+  document.getElementById('go').onclick=async()=>{ const m=document.getElementById('m'); if(!v.overall||!v.team||!v.decor){ m.textContent='اختار النجوم للأسئلة التلاتة'; return; }
+    const go=document.getElementById('go'); go.disabled=true; m.textContent='';
+    try{ const ok=await rpc('submit_rating2',{t:token,overall:v.overall,team:v.team,decor:v.decor,n:document.getElementById('n').value}); if(ok===true) msg('<div class="ok">💚</div><h1>شكراً لتقييمك</h1><p class="sub">رأيك وصل للفريق.</p>'); else{ m.textContent='الرابط ده اتستخدم قبل كده أو انتهى.'; go.disabled=false; } }
+    catch(e){ m.textContent='حصلت مشكلة في الإرسال، جرّب تاني.'; go.disabled=false; } }; }
+(async()=>{ if(token.length<20){ msg('<h1>الرابط مش صحيح</h1>'); return; }
+  try{ const i=await rpc('rating_info',{t:token}); if(!i||!i.ok){ msg('<h1>الرابط ده اتستخدم أو انتهى</h1>'); return; } if(i.company) document.getElementById('t').textContent='رأيك يهمنا في '+i.company; form(); }
+  catch(e){ msg('<h1>تعذر فتح الصفحة</h1><p class="sub">جرّب تاني بعد شوية.</p>'); } })();
+</script></body></html>
